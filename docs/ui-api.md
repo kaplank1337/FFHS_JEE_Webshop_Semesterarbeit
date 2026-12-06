@@ -150,7 +150,7 @@ Content-Type: application/json
 }
 ```
 
-Hinweis: Der Order-Service prüft für Produkt-Schreiboperationen aktuell keine Admin-Rolle. Diese Endpunkte sind daher keine sichere Admin-Funktion und sollten nicht extern freigegeben werden.
+Hinweis: Produkt-Schreiboperationen (`POST`, `PUT`, `DELETE`) erfordern ein gültiges JWT eines Benutzers mit Rolle `ADMIN` (`Authorization: Bearer <JWT>`). Der Order-Service lässt die Rolle vom User-Service (`GET /users/me`) bestätigen und antwortet sonst mit `401` (kein/ungültiges Token) bzw. `403` (keine Admin-Rolle). Das Gateway leitet extern nur `GET /products` weiter.
 
 ## Bestellungen
 

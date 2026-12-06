@@ -5,6 +5,7 @@ import jakarta.annotation.PreDestroy;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.client.Client;
@@ -15,7 +16,7 @@ import jakarta.ws.rs.core.Response;
 import java.io.StringReader;
 import java.util.UUID;
 
-/** Resolves the authenticated user's ID by asking User-Service to validate the JWT. */
+/** Resolves the authenticated user by asking User-Service to validate the JWT. */
 @ApplicationScoped
 public class CurrentUserService implements com.jee.shop.order.application.port.out.CurrentUserPort {
 
@@ -31,6 +32,18 @@ public class CurrentUserService implements com.jee.shop.order.application.port.o
     }
 
     public UUID requireUserId(String authorizationHeader) {
+        return UUID.fromString(fetchCurrentUser(authorizationHeader).getString("id"));
+    }
+
+    public UUID requireAdminId(String authorizationHeader) {
+        JsonObject user = fetchCurrentUser(authorizationHeader);
+        if (!"ADMIN".equals(user.getString("role", null))) {
+            throw new ForbiddenException("Administrator role required");
+        }
+        return UUID.fromString(user.getString("id"));
+    }
+
+    private JsonObject fetchCurrentUser(String authorizationHeader) {
         if (authorizationHeader == null
                 || !authorizationHeader.regionMatches(true, 0, "Bearer ", 0, 7)
                 || authorizationHeader.substring(7).isBlank()) {
@@ -53,8 +66,7 @@ public class CurrentUserService implements com.jee.shop.order.application.port.o
 
             String body = response.readEntity(String.class);
             try (JsonReader reader = Json.createReader(new StringReader(body))) {
-                JsonObject user = reader.readObject();
-                return UUID.fromString(user.getString("id"));
+                return reader.readObject();
             }
         } catch (NotAuthorizedException | ServiceUnavailableException e) {
             throw e;

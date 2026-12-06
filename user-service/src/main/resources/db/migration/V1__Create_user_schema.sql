@@ -1,9 +1,6 @@
 -- V1__Create_user_schema.sql
 -- Flyway migration for User Service schema initialization
 
--- Create ENUM type for user roles
-CREATE TYPE app_user.user_role AS ENUM ('CUSTOMER', 'ADMIN');
-
 -- Create users table
 CREATE TABLE app_user."user" (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -12,7 +9,7 @@ CREATE TABLE app_user."user" (
     password_hash VARCHAR(255) NOT NULL,
     first_name VARCHAR(50) NOT NULL,
     last_name VARCHAR(50) NOT NULL,
-    role app_user.user_role NOT NULL DEFAULT 'CUSTOMER',
+    role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER' CHECK (role IN ('CUSTOMER', 'ADMIN')),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP
 );

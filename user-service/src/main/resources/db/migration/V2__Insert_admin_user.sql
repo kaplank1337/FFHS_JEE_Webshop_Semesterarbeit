@@ -1,8 +1,9 @@
 -- V2__Insert_admin_user.sql
 -- Seed data: Insert admin user
 
--- PBKDF2 hash for password "admin123" (generated with PasswordEncoder)
--- Note: In production, this should be generated securely
+-- Demo password "admin123", hashed like PasswordEncoder does (Base64 of 16-byte salt + salted SHA-256).
+-- Demo account only: change this password before any real deployment.
+-- ON CONFLICT keeps the migration safe for databases that already contain an "admin" account.
 INSERT INTO app_user."user" (
     id,
     username,
@@ -16,10 +17,10 @@ INSERT INTO app_user."user" (
     '550e8400-e29b-41d4-a716-446655440000'::UUID,
     'admin',
     'admin@webshop.local',
-    'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+o3RvXPLZYKIuCnJQqAE4Pq4Y1pFZcNJ/zZpBdQzNQzh9GDjt5cpZKfpvHv3Y6dJvP8Fw==',
+    'XzqcHnstQKjG4fCTK31Urr6uwA6YALmfpggxX++t78r5nuHY8Ls2sjC2rbELbLfm',
     'Admin',
     'User',
-    'ADMIN'::app_user.user_role,
+    'ADMIN',
     CURRENT_TIMESTAMP
-);
+) ON CONFLICT DO NOTHING;
 

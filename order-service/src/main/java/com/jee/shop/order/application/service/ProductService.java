@@ -72,9 +72,9 @@ public class ProductService implements ProductCatalogUseCases {
     public ProductEntity updateProduct(ProductEntity product) {
         logger.info("Updating product: {}", product.getId());
 
-        if (!productRepository.findById(product.getId()).isPresent()) {
-            throw new IllegalArgumentException("Product not found: " + product.getId());
-        }
+        ProductEntity existing = productRepository.findById(product.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Product not found: " + product.getId()));
+        product.setCreatedAt(existing.getCreatedAt());
 
         return productRepository.update(product);
     }

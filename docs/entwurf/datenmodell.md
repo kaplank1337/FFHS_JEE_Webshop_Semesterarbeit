@@ -20,7 +20,7 @@ Das Modell beschreibt das Datenbankschema `webshop` aus den eingecheckten Flyway
 | `user.password_hash` | VARCHAR(255) | NOT NULL; gespeichert wird der Hash, kein Klartextpasswort |
 | `user.first_name` | VARCHAR(50) | NOT NULL |
 | `user.last_name` | VARCHAR(50) | NOT NULL |
-| `user.role` | `app_user.user_role` | NOT NULL, Default `CUSTOMER`; Werte `CUSTOMER`, `ADMIN` |
+| `user.role` | `VARCHAR(20)` | NOT NULL, Default `CUSTOMER`, CHECK auf `CUSTOMER`, `ADMIN` |
 | `user.created_at` | TIMESTAMP | NOT NULL, Default `CURRENT_TIMESTAMP` |
 | `user.updated_at` | TIMESTAMP | NULL erlaubt |
 

@@ -3,6 +3,9 @@ package com.jee.shop.user.adapter.out.security;
 import com.jee.shop.user.configuration.ConfigService;
 import com.jee.shop.user.application.dto.TokenPayload;
 import com.jee.shop.user.domain.model.UserRole;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.slf4j.Logger;
@@ -11,8 +14,10 @@ import org.slf4j.LoggerFactory;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
+import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -28,6 +33,8 @@ public class TokenService implements com.jee.shop.user.application.port.out.Toke
 
     private static final String ALGORITHM = "HS256";
     private static final String HEADER = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}";
+    private static final ObjectMapper JSON = new ObjectMapper()
+            .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
 
     @Inject
     private ConfigService configService;
@@ -47,16 +54,15 @@ public class TokenService implements com.jee.shop.user.application.port.out.Toke
         long expirationSeconds = configService.getJwtExpirationSeconds();
         long expiresAt = now + expirationSeconds;
 
-        String payload = String.format(
-                "{\"sub\":\"%s\",\"username\":\"%s\",\"role\":\"%s\",\"iat\":%d,\"exp\":%d}",
-                userId,
-                username,
-                role.name(),
-                now,
-                expiresAt
-        );
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("sub", userId.toString());
+        claims.put("username", username);
+        claims.put("role", role.name());
+        claims.put("iat", now);
+        claims.put("exp", expiresAt);
 
         try {
+            String payload = JSON.writeValueAsString(claims);
             String header = Base64.getUrlEncoder().withoutPadding().encodeToString(
                     HEADER.getBytes(StandardCharsets.UTF_8));
             String payloadEncoded = Base64.getUrlEncoder().withoutPadding().encodeToString(
@@ -105,7 +111,9 @@ public class TokenService implements com.jee.shop.user.application.port.out.Toke
             String message = header + "." + payload;
             String expectedSignature = generateSignature(message);
 
-            if (!signature.equals(expectedSignature)) {
+            if (!MessageDigest.isEqual(
+                    signature.getBytes(StandardCharsets.UTF_8),
+                    expectedSignature.getBytes(StandardCharsets.UTF_8))) {
                 logger.warn("Invalid token signature");
                 return null;
             }
@@ -157,57 +165,26 @@ public class TokenService implements com.jee.shop.user.application.port.out.Toke
     }
 
     /**
-     * Parses the JWT payload JSON.
+     * Parses the JWT payload JSON. All claims are read with a real JSON parser, so
+     * user-controlled values such as the username cannot override other claims.
      *
      * @param payloadJson the JSON payload
      * @return TokenPayload object
      */
-    private TokenPayload parsePayload(String payloadJson) {
-        // Simple JSON parsing without external library
-        // In production, use Jackson
+    private TokenPayload parsePayload(String payloadJson) throws Exception {
+        JsonNode claims = JSON.readTree(payloadJson);
+        if (!claims.isObject()
+                || !claims.path("sub").isTextual()
+                || !claims.path("role").isTextual()
+                || !claims.path("exp").canConvertToLong()) {
+            throw new IllegalArgumentException("Token payload is missing required claims");
+        }
 
         TokenPayload payload = new TokenPayload();
-
-        // Extract "sub" (userId)
-        String subPattern = "\"sub\":\"";
-        int subStart = payloadJson.indexOf(subPattern);
-        if (subStart != -1) {
-            int subEnd = payloadJson.indexOf("\"", subStart + subPattern.length());
-            String userId = payloadJson.substring(subStart + subPattern.length(), subEnd);
-            payload.setSub(UUID.fromString(userId));
-        }
-
-        // Extract "username"
-        String usernamePattern = "\"username\":\"";
-        int usernameStart = payloadJson.indexOf(usernamePattern);
-        if (usernameStart != -1) {
-            int usernameEnd = payloadJson.indexOf("\"", usernameStart + usernamePattern.length());
-            String username = payloadJson.substring(usernameStart + usernamePattern.length(), usernameEnd);
-            payload.setUsername(username);
-        }
-
-        // Extract "role"
-        String rolePattern = "\"role\":\"";
-        int roleStart = payloadJson.indexOf(rolePattern);
-        if (roleStart != -1) {
-            int roleEnd = payloadJson.indexOf("\"", roleStart + rolePattern.length());
-            String role = payloadJson.substring(roleStart + rolePattern.length(), roleEnd);
-            payload.setRole(UserRole.valueOf(role));
-        }
-
-        // Extract "exp" (expiration)
-        String expPattern = "\"exp\":";
-        int expStart = payloadJson.indexOf(expPattern);
-        if (expStart != -1) {
-            int expEnd = payloadJson.indexOf(",", expStart);
-            if (expEnd == -1) {
-                expEnd = payloadJson.indexOf("}", expStart);
-            }
-            String exp = payloadJson.substring(expStart + expPattern.length(), expEnd).trim();
-            payload.setExp(Long.parseLong(exp));
-        }
-
+        payload.setSub(UUID.fromString(claims.get("sub").asText()));
+        payload.setUsername(claims.path("username").asText(null));
+        payload.setRole(UserRole.valueOf(claims.get("role").asText()));
+        payload.setExp(claims.get("exp").asLong());
         return payload;
     }
 }
-

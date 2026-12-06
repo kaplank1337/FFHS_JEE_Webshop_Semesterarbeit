@@ -38,9 +38,14 @@ public class ProductMapper {
                 dto.price(),
                 dto.stockQuantity()
         );
-        entity.setId(dto.id());
+        // Keep the constructor defaults (random id, createdAt) for new products created from a DTO without them
+        if (dto.id() != null) {
+            entity.setId(dto.id());
+        }
         entity.setActive(dto.active());
-        entity.setCreatedAt(dto.createdAt());
+        if (dto.createdAt() != null) {
+            entity.setCreatedAt(dto.createdAt());
+        }
         entity.setUpdatedAt(dto.updatedAt());
 
         return entity;

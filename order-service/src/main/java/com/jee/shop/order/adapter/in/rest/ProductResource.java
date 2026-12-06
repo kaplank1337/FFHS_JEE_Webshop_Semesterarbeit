@@ -4,10 +4,13 @@ import com.jee.shop.order.application.dto.ProductDto;
 import com.jee.shop.order.domain.model.ProductEntity;
 import com.jee.shop.order.application.mapper.ProductMapper;
 import com.jee.shop.order.application.port.in.ProductCatalogUseCases;
+import com.jee.shop.order.application.port.out.CurrentUserPort;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.slf4j.Logger;
@@ -38,6 +41,9 @@ public class ProductResource {
 
     @Inject
     private ProductCatalogUseCases productService;
+
+    @Inject
+    private CurrentUserPort currentUserService;
 
     /**
      * GET /products — List all active products (public)
@@ -83,7 +89,8 @@ public class ProductResource {
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response createProduct(@Valid ProductDto dto) {
+    public Response createProduct(@Valid ProductDto dto, @Context HttpHeaders headers) {
+        requireAdmin(headers);
         logger.info("POST /products - Creating new product: {}", dto.name());
 
         ProductEntity entity = ProductMapper.toEntity(dto);
@@ -102,7 +109,8 @@ public class ProductResource {
     @Path("/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response updateProduct(@PathParam("id") UUID id, @Valid ProductDto dto) {
+    public Response updateProduct(@PathParam("id") UUID id, @Valid ProductDto dto, @Context HttpHeaders headers) {
+        requireAdmin(headers);
         logger.info("PUT /products/{} - Updating product", id);
 
         ProductEntity entity = ProductMapper.toEntity(dto);
@@ -118,13 +126,18 @@ public class ProductResource {
      */
     @DELETE
     @Path("/{id}")
-    public Response deleteProduct(@PathParam("id") UUID id) {
+    public Response deleteProduct(@PathParam("id") UUID id, @Context HttpHeaders headers) {
+        requireAdmin(headers);
         logger.info("DELETE /products/{} - Deleting product", id);
 
         productService.deleteProduct(id);
 
         logger.info("Product deleted: {}", id);
         return Response.noContent().build();
+    }
+
+    private void requireAdmin(HttpHeaders headers) {
+        currentUserService.requireAdminId(headers.getHeaderString(HttpHeaders.AUTHORIZATION));
     }
 }
 

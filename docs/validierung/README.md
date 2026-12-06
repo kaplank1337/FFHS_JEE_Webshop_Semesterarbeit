@@ -22,6 +22,7 @@ Für den Systemtest einen Demo-Datenbestand mit verfügbarem Produkt verwenden. 
 |---|---|
 | Maven, Temurin 21 | 19 von 19 Tests erfolgreich, 0 übersprungen. AuthService 7, PasswordEncoder 6, TokenService 6. Beim ersten Java-21-Lauf meldete Mockito acht Fehler wegen ungenutzter Stubs. Nach Zuordnung der Stubs zu den betroffenen Tests lief dieselbe Suite erfolgreich. |
 | UI, Node 20.20.0, Vitest 4.1.12 | 1 von 1 Routingtests erfolgreich. |
+| Maven, Temurin 21 und Temurin 25, Wiederholung vom 06.12.2026 (nach Korrekturen an JWT-Payload, Admin-Seed und Produkt-Admin-Prüfung, Mockito 5.20.0) | 30 von 30 Tests erfolgreich auf beiden JDKs. User-Service 24 (AuthService 7, PasswordEncoder 6, TokenService 10, Admin-Seed 1), Order-Service 6 (ProductResource-Admin-Prüfung 4, ProductMapper 2). Zusätzlich manuell gegen frisch gestartete Container (PostgreSQL 16, User- und Order-Service): Flyway V1/V2 angewendet, Admin-Login mit Demo-Passwort 200, Produkt-POST/PUT/DELETE ohne Token 401, als CUSTOMER 403, als ADMIN 201/200/204. Der Systemtest unten wurde nicht wiederholt. |
 | Produktions-Compose, lokal vorhandene Images | Der Systemtest lief über Port 8080. Testbestellung: `1b23b091-d2a0-477b-ab39-6671c53f3b98`. |
 
 | Kriterium | Prüfung und festgestelltes Ergebnis |

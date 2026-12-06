@@ -2,6 +2,10 @@
 
 Semesterarbeit für das Modul Jakarta EE: ein Getränkeshop mit React-UI und vier Jakarta-EE-Modulen. Die aktuelle Architektur, Laufzeitabläufe, Qualitätsziele und Risiken stehen in der [arc42-Dokumentation](docs/arc42.md). Der [UI-Schnittstellenvertrag](docs/ui-api.md) enthält REST-/WebSocket-Beispiele und die Seed-Produkte.
 
+## Git-Repository
+
+GitHub: https://github.com/kaplank1337/FFHS_JEE_Webshop_Semesterarbeit
+
 ## Aufbau
 
 - **API-Gateway:** REST-Einstieg, CORS und HTTP-Routing
@@ -139,6 +143,8 @@ Derzeit existieren Unit-Tests insbesondere für Token-/Passwortlogik und User-Se
 ```bash
 docker-compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```
+
+Anschliessend ist das UI unter `http://localhost:8080` erreichbar. REST- und WebSocket-Endpunkte sind über das Gateway erreichbar.
 
 ## Status prüfen
 ```bash

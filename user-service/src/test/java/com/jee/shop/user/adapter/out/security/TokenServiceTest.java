@@ -122,5 +122,69 @@ class TokenServiceTest {
         assertNotNull(payload);
         assertEquals(adminRole, payload.getRole());
     }
+
+    @Test
+    @DisplayName("Should not let a crafted username override claims such as exp")
+    void testUsernameCannotInjectClaims() {
+        configureSigning();
+        String evilUsername = "x\",\"exp\":99999999999,\"y\":\"";
+        long before = System.currentTimeMillis() / 1000;
+
+        String token = tokenService.generateToken(testUserId, evilUsername, testRole);
+        TokenPayload payload = tokenService.validateToken(token);
+
+        assertNotNull(payload);
+        assertEquals(evilUsername, payload.getUsername());
+        assertTrue(payload.getExp() >= before + 3600 && payload.getExp() <= before + 3600 + 5,
+                "exp must come from the configured lifetime, was " + payload.getExp());
+    }
+
+    @Test
+    @DisplayName("Should round-trip usernames with quotes and backslashes")
+    void testSpecialCharactersInUsername() {
+        configureSigning();
+        String username = "a\"b\\c";
+
+        TokenPayload payload = tokenService.validateToken(
+                tokenService.generateToken(testUserId, username, testRole));
+
+        assertNotNull(payload);
+        assertEquals(username, payload.getUsername());
+    }
+
+    @Test
+    @DisplayName("Should reject a correctly signed token without required claims")
+    void testRejectTokenWithoutRequiredClaims() throws Exception {
+        when(configService.getJwtSecret()).thenReturn("test-secret-key-for-jwt-testing-purposes-only");
+
+        String token = signedToken("{\"username\":\"testuser\"}");
+
+        assertNull(tokenService.validateToken(token));
+    }
+
+    @Test
+    @DisplayName("Should reject an expired token")
+    void testRejectExpiredToken() throws Exception {
+        when(configService.getJwtSecret()).thenReturn("test-secret-key-for-jwt-testing-purposes-only");
+
+        String token = signedToken("{\"sub\":\"" + testUserId + "\",\"username\":\"testuser\","
+                + "\"role\":\"CUSTOMER\",\"exp\":1}");
+
+        assertNull(tokenService.validateToken(token));
+    }
+
+    private String signedToken(String payloadJson) throws Exception {
+        java.util.Base64.Encoder encoder = java.util.Base64.getUrlEncoder().withoutPadding();
+        String header = encoder.encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String payload = encoder.encodeToString(payloadJson.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String message = header + "." + payload;
+
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(
+                "test-secret-key-for-jwt-testing-purposes-only".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "HmacSHA256"));
+        String signature = encoder.encodeToString(mac.doFinal(message.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        return message + "." + signature;
+    }
 }
 

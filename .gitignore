@@ -53,8 +53,9 @@ node_modules/
 dist/
 npm-debug.log
 
-# Docker
-.dockerignore
+# Editor backup / lock files (e.g. draw.io)
+.$*
+*.bkp
 
 # Database
 *.db

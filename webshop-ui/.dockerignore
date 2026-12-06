@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-ssr
+.output
+.tanstack
+.nitro
+.wrangler
+.git
+.DS_Store
+.env.local
